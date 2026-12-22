@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the song</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #24114a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 36px;
+      letter-spacing: -0.5px;
+    }
+
+    #playBtn {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: none;
+      background-color: #ffd93d;
+      color: #24114a;
+      font-size: 1.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    #playBtn:active {
+      transform: scale(0.95);
+    }
+
+    #playBtn.playing {
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(255, 217, 61, 0.55); }
+      70%  { box-shadow: 0 0 0 22px rgba(255, 217, 61, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 217, 61, 0); }
+    }
+
+    #replayBtn {
+      margin-top: 28px;
+      background: transparent;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      color: rgba(255, 255, 255, 0.85);
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.65);
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="title">Guess the song</h1>
+  <button id="playBtn">Play</button>
+  <button id="replayBtn">Replay</button>
+  <p id="status"></p>
+
+  <audio id="audio" preload="auto"></audio>
+
+  <script>
+    // Add your songs here (matching the filenames in your /songs folder)
+    const SONGS = {
+      "1": { file: "songs/1.mp3", start: 0 },
+      "2": { file: "songs/2.mp3", start: 0 },
+      "3": { file: "songs/3.mp3", start: 0 },
+      // Add more like: "4": { file: "songs/4.mp3", start: 15 }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const songId = params.get("song");
+    const customStart = params.get("start");
+
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("playBtn");
+    const replayBtn = document.getElementById("replayBtn");
+    const statusEl = document.getElementById("status");
+
+    const songData = SONGS[songId];
+
+    if (!songId || !songData) {
+      statusEl.textContent = "Scan a song QR code to start playing.";
+      playBtn.disabled = true;
+      playBtn.style.opacity = "0.5";
+      playBtn.style.cursor = "not-allowed";
+    } else {
+      audio.src = songData.file;
+      const startTime = customStart !== null ? Number(customStart) : (songData.start || 0);
+
+      audio.addEventListener("loadedmetadata", () => {
+        if (startTime > 0 && startTime < audio.duration) {
+          audio.currentTime = startTime;
+        }
+      });
+
+      audio.addEventListener("error", () => {
+        statusEl.textContent = "Could not load this audio file.";
+        playBtn.classList.remove("playing");
+        playBtn.textContent = "Play";
+      });
+
+      audio.addEventListener("ended", () => {
+        playBtn.classList.remove("playing");
+        playBtn.textContent = "Play";
+      });
+
+      playBtn.addEventListener("click", async () => {
+        if (audio.paused) {
+          try {
+            await audio.play();
+            playBtn.textContent = "Pause";
+            playBtn.classList.add("playing");
+            replayBtn.style.display = "inline-block";
+            statusEl.textContent = "";
+          } catch (err) {
+            statusEl.textContent = "Tap again to play.";
+          }
+        } else {
+          audio.pause();
+          playBtn.textContent = "Play";
+          playBtn.classList.remove("playing");
+        }
+      });
+
+      replayBtn.addEventListener("click", () => {
+        audio.currentTime = startTime;
+        audio.play();
+        playBtn.textContent = "Pause";
+        playBtn.classList.add("playing");
+      });
+    }
+  </script>
+</body>
+</html>
